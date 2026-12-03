@@ -18,6 +18,9 @@ export class UpdateCandidateUseCase {
     const candidate = await this.candidates.findById(id);
     if (!candidate) throw new CandidateNotFoundError(id);
 
+    // The reserved blank-vote candidate is not visible as a regular candidate.
+    if (candidate.esVotoEnBlanco) throw new CandidateNotFoundError(id);
+
     // Logically deleted candidates must not be edited through this endpoint.
     if (candidate.status === CandidateEntity.INACTIVE_STATUS) {
       throw new CandidateNotFoundError(id);

@@ -24,6 +24,7 @@ function buildCandidate(id: string): CandidateEntity {
     companionIdentification: null,
     email: null,
     phone: null,
+    esVotoEnBlanco: false,
   });
 }
 
@@ -133,5 +134,23 @@ describe('GetCandidateUseCase', () => {
     const useCase = new GetCandidateUseCase(candidates, candidacies);
 
     await expect(useCase.execute('candidate-1')).rejects.toThrow('candidacy db error');
+  });
+
+  it('treats the reserved blank-vote candidate as not found', async () => {
+    candidates.findById.mockResolvedValue(
+      CandidateEntity.create({
+        firstName: 'Voto',
+        lastName: 'En Blanco',
+        studentCode: '__BLANK_VOTE__',
+        programCode: '0000',
+        identificationNumber: '__BLANK_VOTE__',
+        esVotoEnBlanco: true,
+      }),
+    );
+
+    await expect(
+      new GetCandidateUseCase(candidates, candidacies).execute('reserved'),
+    ).rejects.toBeInstanceOf(CandidateNotFoundError);
+    expect(candidacies.findByCandidate.mock.calls).toHaveLength(0);
   });
 });

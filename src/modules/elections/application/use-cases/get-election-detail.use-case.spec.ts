@@ -131,7 +131,9 @@ describe('GetElectionDetailUseCase', () => {
     );
 
     expect(elections.findStatusHistory.mock.calls).toStrictEqual([['election-1']]);
-    expect(candidacies.findByElection.mock.calls).toStrictEqual([['election-1']]);
+    expect(candidacies.findByElection.mock.calls).toStrictEqual([
+      ['election-1', { excludeBlankVote: true }],
+    ]);
     expect(electoralRolls.countByElection.mock.calls).toStrictEqual([['election-1']]);
   });
 

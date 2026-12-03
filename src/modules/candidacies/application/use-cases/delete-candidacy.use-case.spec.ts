@@ -1,4 +1,6 @@
 import type { AuditLogPort } from 'src/modules/iam/application/ports/audit-log.port';
+import { CandidateEntity } from 'src/modules/candidates/domain/entities/candidate.entity';
+import type { CandidateRepository } from 'src/modules/candidates/domain/repositories/candidate.repository.interface';
 import {
   ElectionEntity,
   type ElectionStatus,
@@ -6,6 +8,7 @@ import {
 import { ElectionNotFoundError } from 'src/modules/elections/domain/errors/election-not-found.error';
 import type { ElectionRepository } from 'src/modules/elections/domain/repositories/election.repository.interface';
 import { CandidacyEntity } from '../../domain/entities/candidacy.entity';
+import { BlankVoteCandidacyManagedError } from '../../domain/errors/blank-vote-candidacy-managed.error';
 import { CandidacyNotFoundError } from '../../domain/errors/candidacy-not-found.error';
 import { ElectionNotEligibleForCandidacyError } from '../../domain/errors/election-not-eligible-for-candidacy.error';
 import type { CandidacyRepository } from '../../domain/repositories/candidacy.repository.interface';
@@ -40,6 +43,7 @@ function buildCandidacy(overrides: { electionId?: string } = {}): CandidacyEntit
 describe('DeleteCandidacyUseCase', () => {
   let elections: jest.Mocked<ElectionRepository>;
   let candidacies: jest.Mocked<CandidacyRepository>;
+  let candidates: jest.Mocked<CandidateRepository>;
   let audit: jest.Mocked<Pick<AuditLogPort, 'log'>>;
 
   beforeEach(() => {
@@ -67,12 +71,20 @@ describe('DeleteCandidacyUseCase', () => {
       update: jest.fn(),
       deleteByElectionAndCandidacyId: jest.fn(),
     };
+    candidates = {
+      create: jest.fn(),
+      search: jest.fn(),
+      findById: jest.fn(),
+      softDelete: jest.fn(),
+      updateStatus: jest.fn(),
+      update: jest.fn(),
+    };
     audit = { log: jest.fn() };
     jest.clearAllMocks();
   });
 
   function buildUseCase(): DeleteCandidacyUseCase {
-    return new DeleteCandidacyUseCase(elections, candidacies, audit);
+    return new DeleteCandidacyUseCase(elections, candidacies, candidates, audit);
   }
 
   const baseInput = {
@@ -178,6 +190,27 @@ describe('DeleteCandidacyUseCase', () => {
 
     await expect(buildUseCase().execute(baseInput)).rejects.toThrow('database exploded');
     expect(candidacies.findById.mock.calls).toHaveLength(0);
+    expect(candidacies.deleteByElectionAndCandidacyId.mock.calls).toHaveLength(0);
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it('rejects the reserved blank-vote candidacy without persisting or auditing', async () => {
+    elections.findById.mockResolvedValue(buildElection('PENDING'));
+    candidacies.findById.mockResolvedValue(buildCandidacy());
+    candidates.findById.mockResolvedValue(
+      CandidateEntity.create({
+        firstName: 'Voto',
+        lastName: 'En Blanco',
+        studentCode: '__BLANK_VOTE__',
+        programCode: '0000',
+        identificationNumber: '__BLANK_VOTE__',
+        esVotoEnBlanco: true,
+      }),
+    );
+
+    await expect(buildUseCase().execute(baseInput)).rejects.toBeInstanceOf(
+      BlankVoteCandidacyManagedError,
+    );
     expect(candidacies.deleteByElectionAndCandidacyId.mock.calls).toHaveLength(0);
     expect(audit.log).not.toHaveBeenCalled();
   });

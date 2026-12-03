@@ -3,6 +3,8 @@ import {
   ElectionEntity,
   type ElectionStatus,
 } from '../../src/modules/elections/domain/entities/election.entity';
+import { BLANK_VOTE_CANDIDATE_ID } from '../../src/shared/constants/blank-vote.constants';
+import { BlankVoteCandidateNotFoundError } from '../../src/modules/elections/domain/errors/blank-vote-candidate-not-found.error';
 import { ElectionCodeConflictError } from '../../src/modules/elections/domain/errors/election-code-conflict.error';
 import { ElectionCodeExhaustedError } from '../../src/modules/elections/domain/errors/election-code-exhausted.error';
 import { ElectionNameConflictError } from '../../src/modules/elections/domain/errors/election-name-conflict.error';
@@ -26,6 +28,7 @@ describe('PrismaElectionRepository integration', () => {
 
   afterEach(async () => {
     if (usedNames.length > 0) {
+      await prisma.candiday.deleteMany({ where: { election: { name: { in: usedNames } } } });
       await prisma.election.deleteMany({ where: { name: { in: usedNames } } });
       usedNames.length = 0;
     }
@@ -1437,6 +1440,105 @@ describe('PrismaElectionRepository integration', () => {
       const found = await repository.findById(saved.id as string);
       expect(found).not.toBeNull();
       expect(found!.currentStatus).toBe('CANCELLED');
+    });
+  });
+
+  describe('blank-vote candidacy synchronization', () => {
+    const createdIds: string[] = [];
+
+    afterEach(async () => {
+      await prisma.candiday.deleteMany({ where: { election_id: { in: createdIds } } });
+      await prisma.election.deleteMany({ where: { id: { in: createdIds } } });
+      createdIds.length = 0;
+    });
+
+    async function createElection(label: string, enabled: boolean): Promise<ElectionEntity> {
+      const entity = buildEntity(`BLANK-${label}-${suffix}`);
+      entity.blankVoteEnabled = enabled;
+      const saved = await repository.create(entity);
+      createdIds.push(saved.id as string);
+      return saved;
+    }
+
+    function candidaciesOf(election: ElectionEntity) {
+      return prisma.candiday.findMany({ where: { election_id: election.id as string } });
+    }
+
+    // Hides the reserved candidate from this transaction only, never from the database.
+    function repositoryWithoutReservedCandidate(): PrismaElectionRepository {
+      const client = prisma.$extends({
+        query: { candidate: { findFirst: () => Promise.resolve(null) } },
+      });
+      return new PrismaElectionRepository(client as unknown as PrismaService);
+    }
+
+    it('the migration seeds one reserved candidate and rejects a second one', async () => {
+      const rows = await prisma.candidate.findMany({ where: { esVotoEnBlanco: true } });
+      expect(rows.map((row) => row.id)).toEqual([BLANK_VOTE_CANDIDATE_ID]);
+
+      await expect(
+        prisma.candidate.create({
+          data: {
+            first_name: 'Other',
+            last_name: 'Blank',
+            student_code: `BLANK-${suffix}`,
+            program_code: '0000',
+            identification_number: `BLANK-${suffix}`,
+            status: 'ACTIVE',
+            esVotoEnBlanco: true,
+          },
+        }),
+      ).rejects.toMatchObject({ code: 'P2002' });
+    });
+
+    it('create associates the candidacy at position 0 only when enabled', async () => {
+      const enabled = await createElection('ON', true);
+      const disabled = await createElection('OFF', false);
+
+      expect(await candidaciesOf(enabled)).toEqual([
+        expect.objectContaining({ candidate_id: BLANK_VOTE_CANDIDATE_ID, position_number: 0 }),
+      ]);
+      expect(await candidaciesOf(disabled)).toEqual([]);
+    });
+
+    it('update follows the flag idempotently and keeps the reserved candidate', async () => {
+      const election = await createElection('TOGGLE', false);
+
+      for (const enabled of [false, true, true, false]) {
+        election.blankVoteEnabled = enabled;
+        await repository.update(election);
+        expect(await candidaciesOf(election)).toHaveLength(enabled ? 1 : 0);
+      }
+      expect(
+        await prisma.candidate.findUnique({ where: { id: BLANK_VOTE_CANDIDATE_ID } }),
+      ).not.toBeNull();
+    });
+
+    it('concurrent toggles leave the flag and the candidacy consistent', async () => {
+      const election = await createElection('RACE', false);
+      const on = await repository.findById(election.id as string);
+      const off = await repository.findById(election.id as string);
+      on!.blankVoteEnabled = true;
+
+      await Promise.all([repository.update(on!), repository.update(off!), repository.update(on!)]);
+
+      const stored = await repository.findById(election.id as string);
+      expect(await candidaciesOf(election)).toHaveLength(stored!.blankVoteEnabled ? 1 : 0);
+    });
+
+    it('rolls back create and update when the reserved candidate is missing', async () => {
+      const broken = repositoryWithoutReservedCandidate();
+      const name = `BLANK-MISSING-${suffix}`;
+      const entity = buildEntity(name);
+      entity.blankVoteEnabled = true;
+      await expect(broken.create(entity)).rejects.toBeInstanceOf(BlankVoteCandidateNotFoundError);
+      expect(await prisma.election.findUnique({ where: { name } })).toBeNull();
+
+      const election = await createElection('ROLLBACK', false);
+      election.blankVoteEnabled = true;
+      await expect(broken.update(election)).rejects.toBeInstanceOf(BlankVoteCandidateNotFoundError);
+      const stored = await repository.findById(election.id as string);
+      expect(stored!.blankVoteEnabled).toBe(false);
     });
   });
 });

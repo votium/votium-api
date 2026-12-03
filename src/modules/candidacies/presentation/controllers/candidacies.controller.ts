@@ -51,7 +51,8 @@ export class CandidaciesController {
   @ApiResponse({ status: 404, description: 'Candidacy not found.' })
   @ApiResponse({
     status: 409,
-    description: 'Duplicate position or election is not pending.',
+    description:
+      'Duplicate position, election is not pending, or the candidacy is the reserved blank-vote one (BLANK_VOTE_CANDIDACY_MANAGED).',
   })
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RoleName.ADMINISTRATOR)

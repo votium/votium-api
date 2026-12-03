@@ -4,6 +4,7 @@ import { ElectionNotFoundError } from 'src/modules/elections/domain/errors/elect
 import type { ElectionRepository } from 'src/modules/elections/domain/repositories/election.repository.interface';
 import type { AuditLogPort } from 'src/modules/iam/application/ports/audit-log.port';
 import { CandidacyEntity } from '../../domain/entities/candidacy.entity';
+import { BlankVoteCandidacyManagedError } from '../../domain/errors/blank-vote-candidacy-managed.error';
 import { ElectionNotEligibleForCandidacyError } from '../../domain/errors/election-not-eligible-for-candidacy.error';
 import type { CandidacyRepository } from '../../domain/repositories/candidacy.repository.interface';
 import { lowestAvailablePosition } from '../position.util';
@@ -28,6 +29,9 @@ export class RegisterCandidacyUseCase {
     // 2. Candidate must exist.
     const candidate = await this.candidates.findById(input.candidateId);
     if (!candidate) throw new CandidateNotFoundError(input.candidateId);
+
+    // The reserved blank-vote candidate is only associated by the election sync.
+    if (candidate.esVotoEnBlanco) throw new BlankVoteCandidacyManagedError();
 
     // 3. Election must be in Pending status.
     if (!election.canAcceptCandidacy()) {

@@ -183,6 +183,7 @@ model Candidate {
   phone                    String?
   created_at               DateTime  @default(now())
   deleted_at               DateTime?
+  esVotoEnBlanco           Boolean   @default(false) @map("es_voto_en_blanco")
 
   candidays Candiday[]
 

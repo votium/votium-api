@@ -1,3 +1,4 @@
+import { BLANK_VOTE_CANDIDATE_ID } from '../../src/shared/constants/blank-vote.constants';
 import { PrismaService } from '../../src/shared/database/prisma.service';
 import { CandidateEntity } from '../../src/modules/candidates/domain/entities/candidate.entity';
 import { CandidateDuplicateError } from '../../src/modules/candidates/domain/errors/candidate-duplicate.error';
@@ -1326,5 +1327,12 @@ describe('PrismaCandidateRepository integration', () => {
       expect(rows[0].identification_number).toBe(`ID-SDKEEP-${suffix}`);
       expect(rows[0].status).toBe(CandidateEntity.DEFAULT_STATUS);
     });
+  });
+
+  it('search never returns the reserved blank-vote candidate but findById does', async () => {
+    const result = await repository.search({ page: 1, limit: 10, studentCode: '__BLANK_VOTE__' });
+
+    expect(result).toEqual({ candidates: [], total: 0 });
+    expect((await repository.findById(BLANK_VOTE_CANDIDATE_ID))!.esVotoEnBlanco).toBe(true);
   });
 });

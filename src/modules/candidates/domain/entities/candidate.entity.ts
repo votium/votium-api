@@ -19,6 +19,7 @@ export interface CreateCandidateInput {
   companionIdentification?: string | null;
   email?: string | null;
   phone?: string | null;
+  esVotoEnBlanco?: boolean;
 }
 
 export interface RestoreCandidateInput {
@@ -38,6 +39,7 @@ export interface RestoreCandidateInput {
   companionIdentification: string | null;
   email: string | null;
   phone: string | null;
+  esVotoEnBlanco: boolean;
 }
 
 export interface CompanionFields {
@@ -78,6 +80,7 @@ export class CandidateEntity {
     public companionIdentification: string | null,
     public email: string | null,
     public phone: string | null,
+    public readonly esVotoEnBlanco: boolean,
   ) {}
 
   static create(input: CreateCandidateInput): CandidateEntity {
@@ -100,6 +103,7 @@ export class CandidateEntity {
       companion.companionIdentification,
       input.email != null ? input.email.trim() : null,
       input.phone != null ? input.phone.trim() : null,
+      input.esVotoEnBlanco ?? false,
     );
   }
 
@@ -121,6 +125,7 @@ export class CandidateEntity {
       input.companionIdentification,
       input.email,
       input.phone,
+      input.esVotoEnBlanco,
     );
   }
 

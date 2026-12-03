@@ -12,6 +12,9 @@ export class DeleteCandidateUseCase {
     const candidate = await this.candidates.findById(id);
     if (!candidate) throw new CandidateNotFoundError(id);
 
+    // The reserved blank-vote candidate is not visible as a regular candidate.
+    if (candidate.esVotoEnBlanco) throw new CandidateNotFoundError(id);
+
     candidate.delete();
 
     const deleted = await this.candidates.softDelete(id);

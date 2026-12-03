@@ -18,6 +18,7 @@ export type PrismaCandidateRow = {
   phone: string | null;
   created_at: Date;
   deleted_at: Date | null;
+  esVotoEnBlanco: boolean;
 };
 
 export type PrismaCandidateCreateData = Omit<
@@ -61,6 +62,7 @@ export class PrismaCandidateMapper {
       companionIdentification: row.companion_identification,
       email: row.email,
       phone: row.phone,
+      esVotoEnBlanco: row.esVotoEnBlanco,
     });
   }
 
@@ -79,6 +81,7 @@ export class PrismaCandidateMapper {
       companion_identification: entity.companionIdentification,
       email: entity.email,
       phone: entity.phone,
+      esVotoEnBlanco: entity.esVotoEnBlanco,
     };
   }
 

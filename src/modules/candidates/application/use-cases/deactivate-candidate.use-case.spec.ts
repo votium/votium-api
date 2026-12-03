@@ -39,6 +39,7 @@ describe('DeactivateCandidateUseCase', () => {
       companionIdentification: null,
       email: null,
       phone: null,
+      esVotoEnBlanco: false,
     });
   }
 
@@ -59,6 +60,7 @@ describe('DeactivateCandidateUseCase', () => {
       companionIdentification: null,
       email: null,
       phone: null,
+      esVotoEnBlanco: false,
     });
   }
 
@@ -148,5 +150,24 @@ describe('DeactivateCandidateUseCase', () => {
       'auditor-42',
       { candidateId: id },
     ]);
+  });
+
+  it('treats the reserved blank-vote candidate as not found', async () => {
+    candidates.findById.mockResolvedValue(
+      CandidateEntity.create({
+        firstName: 'Voto',
+        lastName: 'En Blanco',
+        studentCode: '__BLANK_VOTE__',
+        programCode: '0000',
+        identificationNumber: '__BLANK_VOTE__',
+        esVotoEnBlanco: true,
+      }),
+    );
+
+    await expect(
+      new DeactivateCandidateUseCase(candidates, audit).execute('reserved', 'user-1'),
+    ).rejects.toBeInstanceOf(CandidateNotFoundError);
+    expect(candidates.updateStatus.mock.calls).toHaveLength(0);
+    expect(audit.log.mock.calls).toHaveLength(0);
   });
 });
