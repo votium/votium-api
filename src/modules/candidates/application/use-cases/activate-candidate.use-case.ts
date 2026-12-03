@@ -14,6 +14,9 @@ export class ActivateCandidateUseCase {
     const candidate = await this.candidates.findById(id);
     if (!candidate) throw new CandidateNotFoundError(id);
 
+    // The reserved blank-vote candidate is not visible as a regular candidate.
+    if (candidate.esVotoEnBlanco) throw new CandidateNotFoundError(id);
+
     // An already-active candidate cannot be reactivated. This is a conflict, not a
     // silent no-op — intentionally asymmetric to deactivate (per the spec).
     if (candidate.status === CandidateEntity.DEFAULT_STATUS) {

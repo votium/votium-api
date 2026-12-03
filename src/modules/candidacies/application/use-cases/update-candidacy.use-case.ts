@@ -1,7 +1,9 @@
 import type { AuditLogPort } from 'src/modules/iam/application/ports/audit-log.port';
+import type { CandidateRepository } from 'src/modules/candidates/domain/repositories/candidate.repository.interface';
 import { ElectionNotFoundError } from 'src/modules/elections/domain/errors/election-not-found.error';
 import type { ElectionRepository } from 'src/modules/elections/domain/repositories/election.repository.interface';
 import type { CandidacyEntity, UpdateCandidacyInput } from '../../domain/entities/candidacy.entity';
+import { BlankVoteCandidacyManagedError } from '../../domain/errors/blank-vote-candidacy-managed.error';
 import { CandidacyNotFoundError } from '../../domain/errors/candidacy-not-found.error';
 import { ElectionNotEligibleForCandidacyError } from '../../domain/errors/election-not-eligible-for-candidacy.error';
 import type { CandidacyRepository } from '../../domain/repositories/candidacy.repository.interface';
@@ -10,6 +12,7 @@ export class UpdateCandidacyUseCase {
   constructor(
     private readonly elections: ElectionRepository,
     private readonly candidacies: CandidacyRepository,
+    private readonly candidates: CandidateRepository,
     private readonly audit: AuditLogPort,
   ) {}
 
@@ -31,6 +34,10 @@ export class UpdateCandidacyUseCase {
     if (!election.canAcceptCandidacy()) {
       throw new ElectionNotEligibleForCandidacyError();
     }
+
+    // The reserved blank-vote candidacy is only managed by the election sync.
+    const candidate = await this.candidates.findById(candidacy.candidateId);
+    if (candidate?.esVotoEnBlanco) throw new BlankVoteCandidacyManagedError();
 
     // 4. Entity owns the merge rules.
     candidacy.update(input.data);

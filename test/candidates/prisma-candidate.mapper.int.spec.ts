@@ -142,6 +142,7 @@ describe('PrismaCandidateMapper.toPersistence', () => {
       companion_identification: null,
       email: null,
       phone: null,
+      esVotoEnBlanco: false,
     });
     expect(data).not.toHaveProperty('id');
     expect(data).not.toHaveProperty('created_at');

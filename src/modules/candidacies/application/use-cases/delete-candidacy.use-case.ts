@@ -1,6 +1,8 @@
 import type { AuditLogPort } from 'src/modules/iam/application/ports/audit-log.port';
+import type { CandidateRepository } from 'src/modules/candidates/domain/repositories/candidate.repository.interface';
 import { ElectionNotFoundError } from 'src/modules/elections/domain/errors/election-not-found.error';
 import type { ElectionRepository } from 'src/modules/elections/domain/repositories/election.repository.interface';
+import { BlankVoteCandidacyManagedError } from '../../domain/errors/blank-vote-candidacy-managed.error';
 import { CandidacyNotFoundError } from '../../domain/errors/candidacy-not-found.error';
 import { ElectionNotEligibleForCandidacyError } from '../../domain/errors/election-not-eligible-for-candidacy.error';
 import type { CandidacyRepository } from '../../domain/repositories/candidacy.repository.interface';
@@ -9,6 +11,7 @@ export class DeleteCandidacyUseCase {
   constructor(
     private readonly elections: ElectionRepository,
     private readonly candidacies: CandidacyRepository,
+    private readonly candidates: CandidateRepository,
     private readonly audit: AuditLogPort,
   ) {}
 
@@ -38,6 +41,10 @@ export class DeleteCandidacyUseCase {
     if (candidacy.electionId !== input.electionId) {
       throw new CandidacyNotFoundError(input.candidacyId);
     }
+
+    // The reserved blank-vote candidacy is only managed by the election sync.
+    const candidate = await this.candidates.findById(candidacy.candidateId);
+    if (candidate?.esVotoEnBlanco) throw new BlankVoteCandidacyManagedError();
 
     // 5. Persist. Composite-scoped delete: only removes the candidacy that has
     //    BOTH the election id and the candidacy id. false (race: row vanished

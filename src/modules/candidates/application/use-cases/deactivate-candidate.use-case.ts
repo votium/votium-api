@@ -13,6 +13,9 @@ export class DeactivateCandidateUseCase {
     const candidate = await this.candidates.findById(id);
     if (!candidate) throw new CandidateNotFoundError(id);
 
+    // The reserved blank-vote candidate is not visible as a regular candidate.
+    if (candidate.esVotoEnBlanco) throw new CandidateNotFoundError(id);
+
     if (candidate.status === CandidateEntity.INACTIVE_STATUS) return;
 
     candidate.deactivate();

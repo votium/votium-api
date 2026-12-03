@@ -1,4 +1,6 @@
 import type { AuditLogPort } from 'src/modules/iam/application/ports/audit-log.port';
+import { CandidateEntity } from 'src/modules/candidates/domain/entities/candidate.entity';
+import type { CandidateRepository } from 'src/modules/candidates/domain/repositories/candidate.repository.interface';
 import {
   ElectionEntity,
   type ElectionStatus,
@@ -7,6 +9,7 @@ import { ElectionNotFoundError } from 'src/modules/elections/domain/errors/elect
 import type { ElectionRepository } from 'src/modules/elections/domain/repositories/election.repository.interface';
 import { CandidacyEntity } from '../../domain/entities/candidacy.entity';
 import { CandidacyDuplicateError } from '../../domain/errors/candidacy-duplicate.error';
+import { BlankVoteCandidacyManagedError } from '../../domain/errors/blank-vote-candidacy-managed.error';
 import { CandidacyNotFoundError } from '../../domain/errors/candidacy-not-found.error';
 import { ElectionNotEligibleForCandidacyError } from '../../domain/errors/election-not-eligible-for-candidacy.error';
 import type { CandidacyRepository } from '../../domain/repositories/candidacy.repository.interface';
@@ -48,6 +51,7 @@ function buildUpdated(overrides: CandidacyOverrides = {}): CandidacyEntity {
 describe('UpdateCandidacyUseCase', () => {
   let elections: jest.Mocked<ElectionRepository>;
   let candidacies: jest.Mocked<CandidacyRepository>;
+  let candidates: jest.Mocked<CandidateRepository>;
   let audit: jest.Mocked<Pick<AuditLogPort, 'log'>>;
 
   beforeEach(() => {
@@ -75,12 +79,20 @@ describe('UpdateCandidacyUseCase', () => {
       update: jest.fn(),
       deleteByElectionAndCandidacyId: jest.fn(),
     };
+    candidates = {
+      create: jest.fn(),
+      search: jest.fn(),
+      findById: jest.fn(),
+      softDelete: jest.fn(),
+      updateStatus: jest.fn(),
+      update: jest.fn(),
+    };
     audit = { log: jest.fn() };
     jest.clearAllMocks();
   });
 
   function buildUseCase(): UpdateCandidacyUseCase {
-    return new UpdateCandidacyUseCase(elections, candidacies, audit);
+    return new UpdateCandidacyUseCase(elections, candidacies, candidates, audit);
   }
 
   it('UC-01: updates the positionNumber and returns the persisted entity', async () => {
@@ -342,5 +354,30 @@ describe('UpdateCandidacyUseCase', () => {
     expect(updateSpy.mock.invocationCallOrder[0]).toBeLessThan(
       (candidacies.update as jest.Mock).mock.invocationCallOrder[0],
     );
+  });
+
+  it('rejects the reserved blank-vote candidacy without persisting or auditing', async () => {
+    elections.findById.mockResolvedValue(buildElection('PENDING'));
+    candidacies.findById.mockResolvedValue(buildCandidacy());
+    candidates.findById.mockResolvedValue(
+      CandidateEntity.create({
+        firstName: 'Voto',
+        lastName: 'En Blanco',
+        studentCode: '__BLANK_VOTE__',
+        programCode: '0000',
+        identificationNumber: '__BLANK_VOTE__',
+        esVotoEnBlanco: true,
+      }),
+    );
+
+    await expect(
+      buildUseCase().execute({
+        id: 'candidacy-uuid',
+        data: { positionNumber: 3 },
+        requestingUserId: 'admin-uuid',
+      }),
+    ).rejects.toBeInstanceOf(BlankVoteCandidacyManagedError);
+    expect(candidacies.update.mock.calls).toHaveLength(0);
+    expect(audit.log).not.toHaveBeenCalled();
   });
 });

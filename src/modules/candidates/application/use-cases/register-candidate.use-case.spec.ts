@@ -22,6 +22,7 @@ function buildSavedCandidate(): CandidateEntity {
     companionIdentification: null,
     email: null,
     phone: null,
+    esVotoEnBlanco: false,
   });
 }
 

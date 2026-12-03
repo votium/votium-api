@@ -75,7 +75,8 @@ export class ElectionCandidaciesController {
   @ApiResponse({ status: 404, description: 'Election or candidate not found.' })
   @ApiResponse({
     status: 409,
-    description: 'Duplicate candidacy or election is not pending.',
+    description:
+      'Duplicate candidacy, election is not pending, or the candidate is the reserved blank-vote one (BLANK_VOTE_CANDIDACY_MANAGED).',
   })
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RoleName.ADMINISTRATOR)
@@ -98,7 +99,7 @@ export class ElectionCandidaciesController {
     description:
       'Returns a paginated list of the candidacies registered for a specific election. ' +
       'Supports optional filtering by candidate name (partial and case-insensitive). ' +
-      'INACTIVE candidates are never returned. Requires ADMINISTRATOR or AUDITOR role.',
+      'INACTIVE candidates and the reserved blank-vote candidacy are never returned. Requires ADMINISTRATOR or AUDITOR role.',
   })
   @ApiParam({ name: 'electionId', description: 'UUID of the target election.', example: 'uuid' })
   @ApiQuery({ name: 'page', required: false, example: 1, description: '1-based page number.' })
@@ -163,7 +164,8 @@ export class ElectionCandidaciesController {
   })
   @ApiResponse({
     status: 409,
-    description: 'Election is not pending; candidacy cannot be removed.',
+    description:
+      'Election is not pending, or the candidacy is the reserved blank-vote one (BLANK_VOTE_CANDIDACY_MANAGED).',
   })
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RoleName.ADMINISTRATOR)

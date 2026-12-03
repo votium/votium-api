@@ -167,6 +167,7 @@ describe('CandidateEntity', () => {
         companionIdentification: null,
         email: null,
         phone: null,
+        esVotoEnBlanco: false,
       });
 
       expect(entity.id).toBe('candidate-1');
@@ -196,6 +197,7 @@ describe('CandidateEntity', () => {
         companionIdentification: null,
         email: null,
         phone: null,
+        esVotoEnBlanco: false,
       });
 
       expect(entity.firstName).toBe('  Juan  ');
@@ -216,6 +218,7 @@ describe('CandidateEntity', () => {
         companionIdentification: '2000000000',
         email: null,
         phone: null,
+        esVotoEnBlanco: false,
       });
 
       expect(entity.companionFirstName).toBe('  Maria  ');
@@ -238,6 +241,7 @@ describe('CandidateEntity', () => {
         companionIdentification: null,
         email: null,
         phone: null,
+        esVotoEnBlanco: false,
       });
 
       expect(entity.companionFirstName).toBeNull();
@@ -278,6 +282,7 @@ describe('CandidateEntity', () => {
         companionIdentification: '2000000000',
         email: null,
         phone: null,
+        esVotoEnBlanco: false,
       });
 
       entity.deactivate();
@@ -312,6 +317,7 @@ describe('CandidateEntity', () => {
         companionIdentification: null,
         email: null,
         phone: null,
+        esVotoEnBlanco: false,
       });
 
       expect(entity.status).toBe(CandidateEntity.INACTIVE_STATUS);
@@ -340,6 +346,7 @@ describe('CandidateEntity', () => {
         companionIdentification: null,
         email: null,
         phone: null,
+        esVotoEnBlanco: false,
       });
 
       entity.reactivate();
@@ -371,6 +378,7 @@ describe('CandidateEntity', () => {
         email: null,
         phone: null,
         ...overrides,
+        esVotoEnBlanco: false,
       });
     }
 
@@ -479,6 +487,7 @@ describe('CandidateEntity', () => {
         companionIdentification: null,
         email: null,
         phone: null,
+        esVotoEnBlanco: false,
       });
     }
 
@@ -571,6 +580,7 @@ describe('CandidateEntity', () => {
         companionIdentification: null,
         email: null,
         phone: null,
+        esVotoEnBlanco: false,
       });
 
       active.update({ firstName: 'X' });
@@ -606,6 +616,7 @@ describe('CandidateEntity', () => {
         companionIdentification: null,
         email: null,
         phone: null,
+        esVotoEnBlanco: false,
       });
 
       entity.update({ firstName: 'Changed' });
@@ -661,6 +672,7 @@ describe('CandidateEntity', () => {
         status: 'ACTIVE',
         createdAt: new Date('2026-08-19T15:00:00.000Z'),
         ...companionSet,
+        esVotoEnBlanco: false,
       });
 
       entity.update({ firstName: 'Changed' });
@@ -706,6 +718,7 @@ describe('CandidateEntity', () => {
           status: 'ACTIVE',
           createdAt: new Date('2026-08-19T15:00:00.000Z'),
           ...companionSet,
+          esVotoEnBlanco: false,
         });
 
         entity.update({ [field]: null });
@@ -721,6 +734,18 @@ describe('CandidateEntity', () => {
 
       expect(entity.firstName).toBe('ChangedBase');
       expect(entity.companionFirstName).toBeNull();
+    });
+  });
+
+  describe('esVotoEnBlanco', () => {
+    it('defaults to false', () => {
+      expect(CandidateEntity.create(baseInput).esVotoEnBlanco).toBe(false);
+    });
+
+    it('is kept by create and not changed by update', () => {
+      const entity = CandidateEntity.create({ ...baseInput, esVotoEnBlanco: true });
+      entity.update({ firstName: 'Other' });
+      expect(entity.esVotoEnBlanco).toBe(true);
     });
   });
 });

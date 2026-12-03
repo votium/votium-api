@@ -9,6 +9,7 @@ import { ElectionNotFoundError } from 'src/modules/elections/domain/errors/elect
 import type { ElectionRepository } from 'src/modules/elections/domain/repositories/election.repository.interface';
 import type { AuditLogPort } from 'src/modules/iam/application/ports/audit-log.port';
 import { CandidacyEntity } from '../../domain/entities/candidacy.entity';
+import { BlankVoteCandidacyManagedError } from '../../domain/errors/blank-vote-candidacy-managed.error';
 import { CandidacyDuplicateError } from '../../domain/errors/candidacy-duplicate.error';
 import { ElectionNotEligibleForCandidacyError } from '../../domain/errors/election-not-eligible-for-candidacy.error';
 import type { CandidacyRepository } from '../../domain/repositories/candidacy.repository.interface';
@@ -103,6 +104,7 @@ function buildCandidate(): CandidateEntity {
     companionStudentCode: null,
     companionProgramCode: null,
     companionIdentification: null,
+    esVotoEnBlanco: false,
   });
 }
 
@@ -331,5 +333,32 @@ describe('RegisterCandidacyUseCase', () => {
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(audit.log).not.toHaveBeenCalled();
     });
+  });
+
+  it('rejects the reserved blank-vote candidate without persisting', async () => {
+    const reserved = CandidateEntity.create({
+      firstName: 'Voto',
+      lastName: 'En Blanco',
+      studentCode: '__BLANK_VOTE__',
+      programCode: '0000',
+      identificationNumber: '__BLANK_VOTE__',
+      esVotoEnBlanco: true,
+    });
+    const candidacies = makeCandidacyRepo();
+    const useCase = new RegisterCandidacyUseCase(
+      makeCandidateRepo(reserved),
+      makeElectionRepo(buildElection('PENDING')),
+      candidacies,
+      makeAudit(),
+    );
+
+    await expect(
+      useCase.execute({
+        electionId: 'election-uuid',
+        candidateId: 'candidate-uuid',
+        requestingUserId: 'admin-uuid',
+      }),
+    ).rejects.toBeInstanceOf(BlankVoteCandidacyManagedError);
+    expect((candidacies.create as jest.Mock).mock.calls).toHaveLength(0);
   });
 });

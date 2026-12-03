@@ -72,7 +72,8 @@ export class CandidatesController {
     description:
       'Returns a paginated list of candidates matching the provided filters. Candidates of every ' +
       'status are returned by default; pass status to narrow the result to a single candidate ' +
-      'status. Logically deleted candidates are never returned. Requires ADMINISTRATOR or AUDITOR role.',
+      'status. Logically deleted candidates and the reserved blank-vote candidate are never ' +
+      'returned. Requires ADMINISTRATOR or AUDITOR role.',
   })
   @ApiQuery({ name: 'page', required: false, example: 1, description: '1-based page number.' })
   @ApiQuery({
@@ -160,7 +161,7 @@ export class CandidatesController {
     summary: 'Get candidate by id',
     description:
       'Returns a single candidate by its unique identifier. Logically deleted candidates ' +
-      'are treated as not found. Requires ADMINISTRATOR or AUDITOR role.',
+      'and the reserved blank-vote candidate are treated as not found. Requires ADMINISTRATOR or AUDITOR role.',
   })
   @ApiParam({ name: 'id', description: 'Unique identifier of the candidate.', example: 'uuid' })
   @ApiResponse({
@@ -218,7 +219,8 @@ export class CandidatesController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Deactivate a candidate',
-    description: 'Sets the candidate status to INACTIVE. Requires ADMINISTRATOR role.',
+    description:
+      'Sets the candidate status to INACTIVE. The reserved blank-vote candidate is treated as not found. Requires ADMINISTRATOR role.',
   })
   @ApiParam({ name: 'id', description: 'Unique identifier of the candidate.', example: 'uuid' })
   @ApiResponse({ status: 204, description: 'Candidate deactivated successfully.' })
@@ -236,7 +238,8 @@ export class CandidatesController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
     summary: 'Logically delete a candidate',
-    description: 'Marks a candidate as deleted. Requires ADMINISTRATOR role.',
+    description:
+      'Marks a candidate as deleted. The reserved blank-vote candidate is treated as not found. Requires ADMINISTRATOR role.',
   })
   @ApiParam({ name: 'id', description: 'Unique identifier of the candidate.', example: 'uuid' })
   @ApiResponse({ status: 204, description: 'Candidate deleted successfully.' })
@@ -253,7 +256,8 @@ export class CandidatesController {
   @Put(':id')
   @ApiOperation({
     summary: 'Update an existing candidate',
-    description: 'Updates a candidate. Requires ADMINISTRATOR role.',
+    description:
+      'Updates a candidate. The reserved blank-vote candidate is treated as not found. Requires ADMINISTRATOR role.',
   })
   @ApiParam({ name: 'id', description: 'Unique identifier of the candidate.', example: 'uuid' })
   @ApiBody({ type: UpdateCandidateDto })
@@ -297,7 +301,8 @@ export class CandidatesController {
   @Patch(':id/activate')
   @ApiOperation({
     summary: 'Activate a candidate',
-    description: 'Sets the candidate status to ACTIVE. Requires ADMINISTRATOR role.',
+    description:
+      'Sets the candidate status to ACTIVE. The reserved blank-vote candidate is treated as not found. Requires ADMINISTRATOR role.',
   })
   @ApiParam({ name: 'id', description: 'Unique identifier of the candidate.', example: 'uuid' })
   @ApiResponse({

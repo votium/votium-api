@@ -19,6 +19,7 @@ function buildCandidate(id: string): CandidateEntity {
     companionIdentification: null,
     email: null,
     phone: null,
+    esVotoEnBlanco: false,
   });
 }
 

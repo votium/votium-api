@@ -25,6 +25,7 @@ function buildCandidate(
     companionIdentification: overrides.companionIdentification ?? null,
     email: overrides.email ?? null,
     phone: overrides.phone ?? null,
+    esVotoEnBlanco: false,
   });
 }
 
@@ -45,6 +46,7 @@ function buildUpdated(overrides: Partial<UpdateCandidateInput> = {}): CandidateE
     companionIdentification: overrides.companionIdentification ?? null,
     email: overrides.email ?? null,
     phone: overrides.phone ?? null,
+    esVotoEnBlanco: false,
   });
 }
 
@@ -310,5 +312,28 @@ describe('UpdateCandidateUseCase', () => {
       'candidate-1',
       { firstName: null, companionFirstName: null },
     ]);
+  });
+
+  it('treats the reserved blank-vote candidate as not found', async () => {
+    candidates.findById.mockResolvedValue(
+      CandidateEntity.create({
+        firstName: 'Voto',
+        lastName: 'En Blanco',
+        studentCode: '__BLANK_VOTE__',
+        programCode: '0000',
+        identificationNumber: '__BLANK_VOTE__',
+        esVotoEnBlanco: true,
+      }),
+    );
+
+    await expect(
+      new UpdateCandidateUseCase(candidates, audit).execute(
+        'reserved',
+        { firstName: 'X' },
+        'user-1',
+      ),
+    ).rejects.toBeInstanceOf(CandidateNotFoundError);
+    expect(candidates.update.mock.calls).toHaveLength(0);
+    expect(audit.log.mock.calls).toHaveLength(0);
   });
 });

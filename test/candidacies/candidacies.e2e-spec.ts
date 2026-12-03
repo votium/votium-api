@@ -337,7 +337,7 @@ describe('Candidacies registration (e2e)', () => {
       const electionId = await seedElection('PENDING');
       const res = await associateCandidacy(
         electionId,
-        { candidateId: '00000000-0000-0000-0000-000000000000' },
+        { candidateId: '00000000-0000-4000-8000-000000000000' },
         adminToken,
       ).expect(404);
       expect(res.body).toMatchObject({ statusCode: 404, error: 'CANDIDATE_NOT_FOUND' });
@@ -383,7 +383,7 @@ describe('Candidacies registration (e2e)', () => {
       ).expect(404);
       await associateCandidacy(
         electionId,
-        { candidateId: '00000000-0000-0000-0000-000000000000' },
+        { candidateId: '00000000-0000-4000-8000-000000000000' },
         adminToken,
       ).expect(404);
 

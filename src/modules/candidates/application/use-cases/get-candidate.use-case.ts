@@ -21,6 +21,9 @@ export class GetCandidateUseCase {
     const candidate = await this.candidates.findById(id);
     if (!candidate) throw new CandidateNotFoundError(id);
 
+    // The reserved blank-vote candidate is not visible as a regular candidate.
+    if (candidate.esVotoEnBlanco) throw new CandidateNotFoundError(id);
+
     const elections = await this.candidacies.findByCandidate(id);
 
     return { candidate, elections };
