@@ -12,6 +12,7 @@ import { PrismaCandidateMapper } from '../mappers/prisma-candidate.mapper';
 
 type PrismaCandidateWhere = {
   deleted_at?: null;
+  esVotoEnBlanco?: boolean;
   status?: CandidateStatus;
   first_name?: { contains: string; mode: 'insensitive' };
   last_name?: { contains: string; mode: 'insensitive' };
@@ -105,6 +106,7 @@ export class PrismaCandidateRepository implements CandidateRepository {
 
     const where: PrismaCandidateWhere = {
       deleted_at: null,
+      esVotoEnBlanco: false,
       ...(status ? { status } : {}),
       ...(firstName ? { first_name: { contains: firstName, mode: 'insensitive' } } : {}),
       ...(lastName ? { last_name: { contains: lastName, mode: 'insensitive' } } : {}),

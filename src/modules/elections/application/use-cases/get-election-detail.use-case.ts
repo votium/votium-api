@@ -35,7 +35,8 @@ export class GetElectionDetailUseCase {
     // rule), run in parallel after the existence gate.
     const [statusHistory, candidacies, registeredVoters] = await Promise.all([
       this.elections.findStatusHistory(id),
-      this.candidacies.findByElection(id), // INACTIVE/deleted candidates excluded by the repository
+      // INACTIVE/deleted candidates are excluded by the repository.
+      this.candidacies.findByElection(id, { excludeBlankVote: true }),
       this.electoralRolls.countByElection(id), // distinct electors via @@unique([election_id, elector_id])
     ]);
 

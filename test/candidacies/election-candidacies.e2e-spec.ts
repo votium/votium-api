@@ -1,3 +1,4 @@
+import { BLANK_VOTE_CANDIDATE_ID } from '../../src/shared/constants/blank-vote.constants';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
@@ -597,6 +598,87 @@ describe('Election candidacies query (e2e)', () => {
       expect(operation.responses?.['403']).toBeDefined();
       expect(operation.responses?.['404']).toBeDefined();
       expect(operation.responses?.['409']).toBeDefined();
+    });
+  });
+
+  describe('Reserved blank-vote candidacy', () => {
+    const server = () => app.getHttpServer();
+    const cookie = () => adminToken;
+    const body = (label: string, blankVoteEnabled?: boolean) => ({
+      name: `E2E-BLANK-${label}-${suffix}`,
+      description: 'Blank vote e2e.',
+      startDate: '2099-10-01',
+      startTime: '08:00',
+      endDate: '2099-10-01',
+      endTime: '18:00',
+      ...(blankVoteEnabled === undefined ? {} : { blankVoteEnabled }),
+    });
+
+    async function createElection(label: string, enabled?: boolean): Promise<string> {
+      const res = await request(server())
+        .post('/api/v1/elections')
+        .set('Cookie', cookie())
+        .send(body(label, enabled))
+        .expect(201);
+      const id = (res.body as { id: string }).id;
+      createdElectionIds.push(id);
+      return id;
+    }
+
+    const reserved = (electionId: string) =>
+      prisma.candiday.findMany({
+        where: { election_id: electionId, candidate_id: BLANK_VOTE_CANDIDATE_ID },
+      });
+
+    it('follows blankVoteEnabled on create and update', async () => {
+      const id = await createElection('SYNC');
+      expect(await reserved(id)).toHaveLength(0);
+      for (const enabled of [false, true, true, false]) {
+        await request(server())
+          .put(`/api/v1/elections/${id}`)
+          .set('Cookie', cookie())
+          .send(body('SYNC', enabled))
+          .expect(200);
+        expect(await reserved(id)).toHaveLength(enabled ? 1 : 0);
+      }
+    });
+
+    it('is hidden from admin reads and protected from manual changes', async () => {
+      const id = await createElection('HIDDEN', true);
+      const [row] = await reserved(id);
+      expect(row.position_number).toBe(0);
+
+      const list = await request(server())
+        .get(`/api/v1/elections/${id}/candidacies`)
+        .set('Cookie', cookie())
+        .expect(200);
+      expect((list.body as { data: unknown[] }).data).toEqual([]);
+      expect(JSON.stringify(list.body)).toContain('"total":0');
+      const detail = await request(server())
+        .get(`/api/v1/elections/${id}`)
+        .set('Cookie', cookie())
+        .expect(200);
+      expect(JSON.stringify(detail.body)).not.toContain(row.id);
+
+      await request(server())
+        .delete(`/api/v1/elections/${id}/candidacies/${row.id}`)
+        .set('Cookie', cookie())
+        .expect(409);
+      await request(server())
+        .post(`/api/v1/elections/${id}/candidacies`)
+        .set('Cookie', cookie())
+        .send({ candidateId: BLANK_VOTE_CANDIDATE_ID })
+        .expect(409);
+      await request(server())
+        .get(`/api/v1/candidates/${BLANK_VOTE_CANDIDATE_ID}`)
+        .set('Cookie', cookie())
+        .expect(404);
+      const candidates = await request(server())
+        .get('/api/v1/candidates?name=En%20Blanco&limit=100')
+        .set('Cookie', cookie())
+        .expect(200);
+      expect(JSON.stringify(candidates.body)).not.toContain(BLANK_VOTE_CANDIDATE_ID);
+      expect(await reserved(id)).toHaveLength(1);
     });
   });
 });

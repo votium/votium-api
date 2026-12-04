@@ -97,6 +97,8 @@ export interface ElectionRepository {
   // Persists a NEW election. Prisma generates id and created_at, and the
   // database enforces name uniqueness (@@unique([name])) by rejecting duplicates
   // with P2002, which the implementation maps to ElectionNameConflictError.
+  // When blankVoteEnabled is true, the reserved blank-vote candidacy is created in the
+  // same transaction (BlankVoteCandidateNotFoundError rolls everything back).
   create(entity: ElectionEntity): Promise<ElectionEntity>;
 
   // Returns the election with the given id, or null when it does not exist.
@@ -133,6 +135,8 @@ export interface ElectionRepository {
   // Updates ONLY the editable fields present on the entity. Returns the updated
   // election. Throws ElectionNotFoundError when the row no longer exists (P2025)
   // and ElectionNameConflictError when a unique constraint (name) rejects it (P2002).
+  // Also creates or removes the reserved blank-vote candidacy to match blankVoteEnabled,
+  // atomically and idempotently.
   update(entity: ElectionEntity): Promise<ElectionEntity>;
 
   // Atomically updates the election status AND records the transition in

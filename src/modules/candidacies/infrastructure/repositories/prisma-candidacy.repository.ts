@@ -58,7 +58,7 @@ export class PrismaCandidacyRepository implements CandidacyRepository {
     const candidateName = params?.candidateName?.trim();
 
     const rows = await this.prisma.candiday.findMany({
-      where: buildListWhere(electionId, candidateName),
+      where: buildListWhere(electionId, candidateName, params?.excludeBlankVote),
       include: CANDIDATE_SELECT,
       orderBy: { position_number: 'asc' },
     });
@@ -72,7 +72,7 @@ export class PrismaCandidacyRepository implements CandidacyRepository {
   ): Promise<CandidacyPageResult> {
     const skip = (params.page - 1) * params.limit;
     const candidateName = params.candidateName?.trim();
-    const where = buildListWhere(electionId, candidateName);
+    const where = buildListWhere(electionId, candidateName, true);
 
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.candiday.count({ where }),
@@ -176,11 +176,16 @@ function candidateVisibilityWhere(): Prisma.CandidateWhereInput {
   };
 }
 
-function buildListWhere(electionId: string, candidateName?: string): Prisma.CandidayWhereInput {
+function buildListWhere(
+  electionId: string,
+  candidateName?: string,
+  excludeBlankVote = false,
+): Prisma.CandidayWhereInput {
   return {
     election_id: electionId,
     candidate: {
       ...candidateVisibilityWhere(),
+      ...(excludeBlankVote ? { esVotoEnBlanco: false } : {}),
       ...(candidateName
         ? {
             OR: [

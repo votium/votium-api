@@ -2,6 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../../../generated/prisma/client';
 import { PrismaService } from 'src/shared/database/prisma.service';
 import { ElectionEntity, type ElectionStatus } from '../../domain/entities/election.entity';
+import {
+  BLANK_VOTE_CANDIDACY_POSITION,
+  BLANK_VOTE_CANDIDATE_ID,
+} from 'src/shared/constants/blank-vote.constants';
+import { BlankVoteCandidateNotFoundError } from '../../domain/errors/blank-vote-candidate-not-found.error';
 import { ElectionCodeConflictError } from '../../domain/errors/election-code-conflict.error';
 import { ElectionCodeExhaustedError } from '../../domain/errors/election-code-exhausted.error';
 import { ElectionNameConflictError } from '../../domain/errors/election-name-conflict.error';
@@ -69,8 +74,12 @@ export class PrismaElectionRepository implements ElectionRepository {
 
   async create(entity: ElectionEntity): Promise<ElectionEntity> {
     try {
-      const row = await this.prisma.election.create({
-        data: PrismaElectionMapper.toPersistence(entity),
+      const row = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.election.create({
+          data: PrismaElectionMapper.toPersistence(entity),
+        });
+        if (entity.blankVoteEnabled) await this.syncBlankVoteCandidacy(tx, created.id, true);
+        return created;
       });
       return PrismaElectionMapper.toDomain(row);
     } catch (error) {
@@ -222,9 +231,14 @@ export class PrismaElectionRepository implements ElectionRepository {
 
   async update(entity: ElectionEntity): Promise<ElectionEntity> {
     try {
-      const row = await this.prisma.election.update({
-        where: { id: entity.id as string },
-        data: PrismaElectionMapper.toUpdateData(entity),
+      const row = await this.prisma.$transaction(async (tx) => {
+        // The row lock taken here serializes concurrent blank-vote toggles.
+        const updated = await tx.election.update({
+          where: { id: entity.id as string },
+          data: PrismaElectionMapper.toUpdateData(entity),
+        });
+        await this.syncBlankVoteCandidacy(tx, updated.id, entity.blankVoteEnabled);
+        return updated;
       });
       return PrismaElectionMapper.toDomain(row);
     } catch (error) {
@@ -360,6 +374,38 @@ export class PrismaElectionRepository implements ElectionRepository {
       if (isRecordNotFoundError(error)) throw new ElectionNotFoundError(id);
       throw error;
     }
+  }
+
+  // Idempotent. Only touches this election's candidacy row, never the reserved candidate.
+  private async syncBlankVoteCandidacy(
+    tx: Prisma.TransactionClient,
+    electionId: string,
+    enabled: boolean,
+  ): Promise<void> {
+    if (!enabled) {
+      await tx.candiday.deleteMany({
+        where: { election_id: electionId, candidate_id: BLANK_VOTE_CANDIDATE_ID },
+      });
+      return;
+    }
+
+    const candidate = await tx.candidate.findFirst({
+      where: { id: BLANK_VOTE_CANDIDATE_ID, esVotoEnBlanco: true, deleted_at: null },
+      select: { id: true },
+    });
+    if (!candidate) throw new BlankVoteCandidateNotFoundError();
+
+    await tx.candiday.upsert({
+      where: {
+        candidate_id_election_id: { candidate_id: candidate.id, election_id: electionId },
+      },
+      update: {},
+      create: {
+        candidate_id: candidate.id,
+        election_id: electionId,
+        position_number: BLANK_VOTE_CANDIDACY_POSITION,
+      },
+    });
   }
 }
 

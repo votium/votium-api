@@ -40,6 +40,7 @@ describe('DeleteCandidateUseCase', () => {
       companionIdentification: null,
       email: null,
       phone: null,
+      esVotoEnBlanco: false,
     });
   }
 
@@ -125,5 +126,24 @@ describe('DeleteCandidateUseCase', () => {
 
     expect(candidate.isDeleted()).toBe(true);
     expect(candidates.softDelete.mock.calls[0]).toEqual([id]);
+  });
+
+  it('treats the reserved blank-vote candidate as not found', async () => {
+    candidates.findById.mockResolvedValue(
+      CandidateEntity.create({
+        firstName: 'Voto',
+        lastName: 'En Blanco',
+        studentCode: '__BLANK_VOTE__',
+        programCode: '0000',
+        identificationNumber: '__BLANK_VOTE__',
+        esVotoEnBlanco: true,
+      }),
+    );
+
+    await expect(
+      new DeleteCandidateUseCase(candidates, audit).execute('reserved', 'user-1'),
+    ).rejects.toBeInstanceOf(CandidateNotFoundError);
+    expect(candidates.softDelete.mock.calls).toHaveLength(0);
+    expect(audit.log.mock.calls).toHaveLength(0);
   });
 });

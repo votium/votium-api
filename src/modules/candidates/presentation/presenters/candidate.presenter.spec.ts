@@ -18,6 +18,7 @@ describe('CandidatePresenter', () => {
     companionIdentification: null,
     email: null,
     phone: null,
+    esVotoEnBlanco: false,
   });
 
   const entityWithCompanion = CandidateEntity.restore({
@@ -36,6 +37,7 @@ describe('CandidatePresenter', () => {
     companionIdentification: '2000000000',
     email: null,
     phone: null,
+    esVotoEnBlanco: false,
   });
 
   it('maps all candidate fields to the response DTO', () => {
@@ -128,6 +130,7 @@ describe('CandidatePresenter', () => {
       companionIdentification: null,
       email: null,
       phone: null,
+      esVotoEnBlanco: false,
     });
 
     it('maps an array of entities to an array of response DTOs', () => {

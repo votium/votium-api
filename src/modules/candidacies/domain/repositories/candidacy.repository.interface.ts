@@ -37,6 +37,8 @@ export interface CandidacyListParams {
   // Trimmed internally; empty/whitespace-only values are ignored. INACTIVE
   // candidates are always excluded.
   candidateName?: string;
+  // Excludes the reserved blank-vote candidacy. Defaults to false: ballot and ledger need it.
+  excludeBlankVote?: boolean;
 }
 
 // Pagination + filter input for the election-scoped candidacy listing.
@@ -84,7 +86,8 @@ export interface CandidacyRepository {
   // ascending) plus the total number of matches (unpaginated) for pagination
   // metadata. Same scoping/filtering rules as findByElection: only the requested
   // election, INACTIVE and soft-deleted candidates excluded, candidateName
-  // partial/case-insensitive. page/limit are 1-based. Read-only.
+  // partial/case-insensitive. page/limit are 1-based. Read-only. The reserved
+  // blank-vote candidacy is always excluded (administrative listing).
   findPaginatedByElection(
     electionId: string,
     params: CandidacyPageParams,

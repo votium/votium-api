@@ -1,3 +1,4 @@
+import { BLANK_VOTE_CANDIDATE_ID } from '../../src/shared/constants/blank-vote.constants';
 import { PrismaService } from '../../src/shared/database/prisma.service';
 import { CandidacyEntity } from '../../src/modules/candidacies/domain/entities/candidacy.entity';
 import { CandidacyDuplicateError } from '../../src/modules/candidacies/domain/errors/candidacy-duplicate.error';
@@ -830,5 +831,23 @@ describe('PrismaCandidacyRepository integration', () => {
     it('FBEI-03: returns an empty array without querying for an empty id list', async () => {
       await expect(repository.findByElectionIds([])).resolves.toEqual([]);
     });
+  });
+
+  it('hides the reserved candidacy from admin listings but keeps it for ballot and ledger', async () => {
+    const electionId = await seedElection();
+    const candidateId = await seedCandidate();
+    await seedCandidacy(electionId, BLANK_VOTE_CANDIDATE_ID, 0);
+    await seedCandidacy(electionId, candidateId, 1);
+    const ids = (rows: Array<{ candidateId: string }>) => rows.map((row) => row.candidateId);
+    const all = [BLANK_VOTE_CANDIDATE_ID, candidateId];
+
+    const page = await repository.findPaginatedByElection(electionId, { page: 1, limit: 10 });
+    expect(page.total).toBe(1);
+    expect(ids(page.candidacies)).toEqual([candidateId]);
+    expect(ids(await repository.findByElection(electionId, { excludeBlankVote: true }))).toEqual([
+      candidateId,
+    ]);
+    expect(ids(await repository.findByElection(electionId))).toEqual(all);
+    expect(ids(await repository.findByElectionIds([electionId]))).toEqual(all);
   });
 });

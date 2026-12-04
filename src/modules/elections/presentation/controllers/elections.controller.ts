@@ -130,7 +130,8 @@ export class ElectionsController {
   @Post()
   @ApiOperation({
     summary: 'Create a new election',
-    description: 'Creates an election. Requires ADMINISTRATOR role.',
+    description:
+      'Creates an election. When blankVoteEnabled is true, its blank-vote candidacy is associated automatically. Requires ADMINISTRATOR role.',
   })
   @ApiResponse({
     status: 201,
@@ -164,7 +165,8 @@ export class ElectionsController {
   @Put(':id')
   @ApiOperation({
     summary: 'Update an existing election',
-    description: 'Updates an election in PENDING state. Requires ADMINISTRATOR role.',
+    description:
+      'Updates an election in PENDING state. Its blank-vote candidacy is added or removed automatically to match blankVoteEnabled. Requires ADMINISTRATOR role.',
   })
   @ApiParam({ name: 'id', description: 'Unique identifier of the election.', example: 'uuid' })
   @ApiResponse({
