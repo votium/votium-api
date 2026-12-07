@@ -16,6 +16,7 @@ import { ConfigModule } from '@nestjs/config';
 import { SharedModule } from './shared/shared.module';
 import { PrismaModule } from './shared/database/prisma.module';
 import { AuditingModule } from './modules/auditing/auditing.module';
+import { HealthModule } from './modules/health/health.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { AuditingModule } from './modules/auditing/auditing.module';
     DashboardModule,
     FabricModule,
     BlindSignatureModule,
+    HealthModule,
   ],
   controllers: [AppController],
   providers: [],
