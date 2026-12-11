@@ -10,6 +10,7 @@ import { ElectionsModule } from './modules/elections/elections.module';
 import { CandidaciesModule } from './modules/candidacies/candidacies.module';
 import { VotingModule } from './modules/voting/voting.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { ReportingModule } from './modules/reporting/reporting.module';
 import { FabricModule } from './fabric';
 import { BlindSignatureModule } from './shared/blind-signature/blind-signature.module';
 import { ConfigModule } from '@nestjs/config';
@@ -37,6 +38,7 @@ import { HealthModule } from './modules/health/health.module';
     CandidaciesModule,
     VotingModule,
     DashboardModule,
+    ReportingModule,
     FabricModule,
     BlindSignatureModule,
     HealthModule,
